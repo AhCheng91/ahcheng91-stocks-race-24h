@@ -7,7 +7,7 @@
 // day's move. So this bot buys the two volatile names once, in four small clips to keep pool
 // impact down, tops them up only when they drift far below target, and otherwise sits still.
 // Its one active defence is a basket crash brake; and because the race requires at least 20
-// filled orders, it also runs six tiny 2-USDC SPYX round trips on fixed seqs — each costs
+// filled orders, it also runs ten tiny 2-USDC SPYX round trips on fixed seqs — each costs
 // about half a cent and guarantees the count whatever the brake does.
 //
 // Deterministic by construction: every decision is a pure function of the batches (no clock,
@@ -44,13 +44,14 @@ const REBUY_BARS = 240;
 const MAX_SLIPPAGE_BPS = 400;
 
 // Order-count guardrail: at each of these seqs buy ~2 USDC of SPYX and sell the whole
-// position at the next seq. Six round trips = 12 fills; with the 8 entry clips the bot's own
-// fills reach 20 even if the brake never fires.
-const CADENCE_BUY_SEQS = [120, 360, 600, 840, 1080, 1260];
+// position at the next seq. Ten round trips = 20 fills; with the 8 entry clips the bot's own
+// fills reach 28 even if the brake never fires, and a crash-brake sell swallowing one round
+// trip still leaves 26 — margin over the 20-order bar, not the bar itself.
+const CADENCE_BUY_SEQS = [120, 240, 360, 480, 600, 720, 840, 960, 1080, 1200];
 
 // Cash the entries and top-ups never touch, so the cadence buys always find 2 USDC: the
 // clips alone would otherwise invest the whole 1,000 USDC and every cadence buy would be
-// skipped. Five USDC covers the six round trips (each sell returns its buy's cash).
+// skipped. Five USDC covers the ten round trips (each sell returns its buy's cash).
 const RESERVE_USDC = 5n;
 
 // Scale for the basket index (starts at 1.0 == INDEX_SCALE, price-independent).
