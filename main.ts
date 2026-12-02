@@ -48,6 +48,11 @@ const MAX_SLIPPAGE_BPS = 400;
 // fills reach 20 even if the brake never fires.
 const CADENCE_BUY_SEQS = [120, 360, 600, 840, 1080, 1260];
 
+// Cash the entries and top-ups never touch, so the cadence buys always find 2 USDC: the
+// clips alone would otherwise invest the whole 1,000 USDC and every cadence buy would be
+// skipped. Five USDC covers the six round trips (each sell returns its buy's cash).
+const RESERVE_USDC = 5n;
+
 // Scale for the basket index (starts at 1.0 == INDEX_SCALE, price-independent).
 const INDEX_SCALE = 1_000_000n;
 
@@ -105,6 +110,7 @@ await runBars({
     const orders: OrderInput[] = [];
     const sold = new Set<string>();
     const minNotional = BigInt(state.hello.fees.min_notional_quote_units);
+    const reserve = RESERVE_USDC * 10n ** BigInt(state.hello.capital.quote_scale);
     let cashLeft = state.cash;
 
     // Basket index and its running maximum.
@@ -174,9 +180,10 @@ await runBars({
         want = missing;
       }
 
-      // Respect the caps and the cash: min(missing, cash, weightRoom).
+      // Respect the caps and the cash: min(missing, cash above the cadence reserve, weightRoom).
       let amount = want;
-      if (amount > cashLeft) amount = cashLeft;
+      const spendable = cashLeft - reserve;
+      if (amount > spendable) amount = spendable;
       const room = state.weightRoom(symbol);
       if (amount > room) amount = room;
       if (amount < minNotional || amount <= 0n) continue;
